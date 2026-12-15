@@ -1,15 +1,16 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { cities } from "@/content/geography";
-import { formatDate, type Trip } from "@/content/sample-trips";
+import Link from "next/link";
+import { flowCopy } from "@/content/flow-copy";
+import type { MockTrip } from "@/mock/marketplace";
+import { Summary } from "./flows/summary";
 import { useLanguage } from "./language-provider";
 import { Button } from "./ui/button";
-import { TravelerIdentity } from "./home/trip-card";
 
 export type Preview =
-  | { kind: "traveler" | "account" | "safety" }
-  | { kind: "trip"; trip: Trip }
+  | { kind: "safety" }
+  | { kind: "trip"; trip: MockTrip; href: string }
   | { kind: "information"; title: string };
 
 export function PreviewDialog({
@@ -19,7 +20,8 @@ export function PreviewDialog({
   preview: Preview | null;
   onClose: () => void;
 }) {
-  const { lang, t, ui } = useLanguage();
+  const { lang, ui } = useLanguage();
+  const c = flowCopy(lang);
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     if (!preview) return;
@@ -35,26 +37,8 @@ export function PreviewDialog({
     };
   }, [preview]);
   if (!preview) return null;
-  const title =
-    preview.kind === "traveler"
-      ? ui.travelerTitle
-      : preview.kind === "account"
-        ? ui.accountTitle
-        : preview.kind === "safety"
-          ? ui.safetyTitle
-          : preview.kind === "information"
-            ? preview.title
-            : ui.requestTitle;
-  const body =
-    preview.kind === "traveler"
-      ? ui.travelerBody
-      : preview.kind === "account"
-        ? ui.accountBody
-        : preview.kind === "safety"
-          ? ui.safetyBody
-          : preview.kind === "information"
-            ? ui.unavailable
-            : ui.requestBody;
+  const title = preview.kind === "trip" ? c.tripDetails : preview.kind === "safety" ? ui.safetyTitle : preview.title;
+  const body = preview.kind === "trip" ? c.demo : preview.kind === "safety" ? ui.safetyBody : ui.unavailable;
   return (
     <dialog
       ref={ref}
@@ -101,39 +85,19 @@ export function PreviewDialog({
         {body}
       </p>
       {preview.kind === "trip" && (
-        <div className="card mb-6 p-5">
-          <TravelerIdentity trip={preview.trip} />
-          <p className="mt-4 font-bold">
-            {cities[preview.trip.from][lang]} → {cities[preview.trip.to][lang]}
-          </p>
-          <dl className="mt-4 grid grid-cols-3 gap-3">
-            {[
-              {
-                label: t.home.matchFields.date,
-                value: formatDate(preview.trip.date, lang),
-              },
-              {
-                label: t.home.matchFields.capacity,
-                value: `${preview.trip.capacity} kg`,
-              },
-              {
-                label: t.home.tripFields.from,
-                value: `€${preview.trip.price}/kg`,
-              },
-            ].map((field) => (
-              <div key={field.label}>
-                <dt className="text-xs text-muted">{field.label}</dt>
-                <dd className="text-sm font-semibold">{field.value}</dd>
-              </div>
-            ))}
-          </dl>
-          <p className="mt-4 text-xs text-body">
-            ⭐ {preview.trip.rating} · {preview.trip.trips} {ui.completed}
-          </p>
-          <p className="mt-4 text-xs text-muted">{ui.status}</p>
+        <div className="mb-3 space-y-4">
+          <Summary trip={preview.trip} />
+          <p className="text-sm text-body">{c.undecided}</p>
+          <Link
+            className="block rounded-xl bg-orange px-5 py-3 text-center text-sm font-bold text-white hover:bg-orange-hover"
+            href={preview.href}
+            onClick={onClose}
+          >
+            {preview.trip.userId === "you" ? c.dashboard : c.newRequest}
+          </Link>
         </div>
       )}
-      <Button className="w-full" onClick={onClose}>
+      <Button variant={preview.kind === "trip" ? "ink" : "orange"} className="w-full" onClick={onClose}>
         {ui.close}
       </Button>
     </dialog>

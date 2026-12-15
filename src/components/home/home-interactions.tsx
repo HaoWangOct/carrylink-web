@@ -3,7 +3,8 @@
 import { createContext, useContext, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import type { SearchValues } from "@/content/search-types";
-import { searchQuery } from "@/mock/marketplace";
+import { requestHref, searchQuery } from "@/mock/marketplace";
+import { useMock } from "@/mock/provider";
 import { Navigation } from "../navigation";
 import { Footer } from "../footer";
 import { PreviewDialog, type Preview } from "../preview-dialog";
@@ -14,7 +15,8 @@ import { MatchingPreview } from "./matching-preview";
 
 function useHomeState(initial: SearchValues) {
   const router = useRouter();
-  const [draft, setDraft] = useState(initial);
+  const { emptyDraft } = useMock();
+  const [draft, setDraft] = useState(() => ({ ...initial, date: initial.date || emptyDraft.date }));
   const [preview, setPreview] = useState<Preview | null>(null);
   return { router, draft, setDraft, preview, setPreview,
     traveler: () => router.push("/dashboard"),
@@ -42,22 +44,23 @@ export function HomeSearch() {
   return <Hero values={draft} onChange={setDraft} onSearch={() => router.push(`/matches?${searchQuery(draft)}`)} onTraveler={traveler} />;
 }
 export function HomeMarketplace() {
-  return <MarketplacePanels onTraveler={useHome().traveler} />;
+  const { router } = useHome();
+  return <MarketplacePanels onTraveler={() => router.push("/trips/new")} />;
 }
 export function HomeTrips() {
-  const { router } = useHome();
-  return <UpcomingTrips onView={trip => router.push(`/requests/new?trip=${trip.id}`)} />;
+  const { draft, setPreview } = useHome();
+  return <UpcomingTrips search={draft} onView={trip => setPreview({ kind: "trip", trip, href: requestHref(trip, draft) })} />;
 }
 export function HomeMatches() {
   const { draft, router } = useHome();
-  return <MatchingPreview search={draft} submitted={false}
-    onRequest={trip => router.push(`/requests/new?${searchQuery(draft)}&trip=${trip.id}`)} />;
+  return <MatchingPreview search={draft} onRequest={trip => router.push(requestHref(trip, draft))} />;
 }
 export function HomeSafety() {
   return <SafetySection onGuidelines={useHome().safety} />;
 }
 export function HomeClosing() {
-  return <ClosingCta onTraveler={useHome().traveler} />;
+  const { router } = useHome();
+  return <ClosingCta onTraveler={() => router.push("/trips/new")} />;
 }
 export function HomeFooter() {
   const { traveler, safety, preview, setPreview } = useHome();

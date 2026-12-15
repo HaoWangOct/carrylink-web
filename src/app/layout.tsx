@@ -1,8 +1,11 @@
 import type { Metadata } from "next";
+import { headers } from "next/headers";
 import localFont from "next/font/local";
 import "./globals.css";
+import { LocalAccountDemo } from "@/components/auth/demo-mode";
 import { LanguageProvider } from "@/components/language-provider";
 import { MockProvider } from "@/mock/provider";
+import { authMode, isLocalHost } from "@/server/auth/mode";
 
 const inter = localFont({
   src: "./fonts/inter-latin.woff2",
@@ -18,12 +21,21 @@ export const metadata: Metadata = {
   icons: { icon: "/carrylink-mark.svg" },
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
+  const host = (await headers()).get("host") ?? "";
+  const localAccounts = authMode() === "demo" && isLocalHost(host);
+  const today = new Date().toISOString().slice(0, 10);
   return (
     <html lang="en">
-      <body className={inter.variable}><LanguageProvider><MockProvider>{children}</MockProvider></LanguageProvider></body>
+      <body className={inter.variable}>
+        <LanguageProvider>
+          <LocalAccountDemo value={localAccounts}>
+            <MockProvider today={today}>{children}</MockProvider>
+          </LocalAccountDemo>
+        </LanguageProvider>
+      </body>
     </html>
   );
 }

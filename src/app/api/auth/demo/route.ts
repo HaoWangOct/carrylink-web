@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { validateCommand } from '@/auth/validation';
 import { getAuthAdapter } from '@/server/auth/adapter';
+import { isLocalHost } from '@/server/auth/mode';
 import type { AuthResult } from '@/auth/contracts';
 export const runtime = 'nodejs';
 const COOKIE = 'carrylink_demo_onboarding';
@@ -10,7 +11,7 @@ function localOrigin(request: NextRequest) {
   // NextURL normalizes loopback addresses; compare the browser's actual Host.
   // Reject public hosts and do not trust forwarded host headers for this demo.
   const host = request.headers.get('host') || '';
-  if (!/^(localhost|127\.0\.0\.1|\[::1\])(:\d{1,5})?$/.test(host)) return null;
+  if (!isLocalHost(host)) return null;
   try { return new URL(`${new URL(request.url).protocol}//${host}`).origin; }
   catch { return null; }
 }

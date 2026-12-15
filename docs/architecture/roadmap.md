@@ -2,7 +2,7 @@
 
 2026-09-08 · **Proposed** · Owner for future code: Implementation Engineer; review: Reviewer/Historian. This document authorizes no feature implementation, installation, deployment or migration.
 
-Read [architecture](architecture.md), [domain/state/matching specification](domain-model.md), [benchmark](../research/open-source-benchmark.md) and [ADR-001](../decisions/ADR-001-production-architecture.md). Current baseline is one homepage; there are no product/API routes, auth, database or `tests/` directory. Existing browser validation is `scripts/check-browser.mjs`. New paths below are proposed, not existing files.
+Read [architecture](architecture.md), [domain/state/matching specification](domain-model.md), [benchmark](../research/open-source-benchmark.md) and [ADR-001](../decisions/ADR-001-production-architecture.md). The September 8 proposal started from a single homepage. See the [December 15 status and next milestones](../progress/2026-12-15-demo-journeys.md) for implemented demo routes, local account and database boundaries, regression results and decisions still needed. Paths below describe the original proposals.
 
 ## Priority and sequencing
 

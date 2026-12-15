@@ -1,11 +1,12 @@
 import Link from "next/link";
 import { useMock } from "@/mock/provider";
-import { type Trip } from "@/content/sample-trips";
+import { searchQuery, type MockTrip } from "@/mock/marketplace";
+import type { SearchValues } from "@/content/search-types";
 import { useLanguage } from "../language-provider";
 import { SectionHeading } from "../ui/section-heading";
 import { TripCard } from "./trip-card";
 
-export function UpcomingTrips({ onView }: { onView: (trip: Trip) => void }) {
+export function UpcomingTrips({ search, onView }: { search: SearchValues; onView: (trip: MockTrip) => void }) {
   const { t, ui } = useLanguage();
   const { trips } = useMock();
   return (
@@ -21,7 +22,7 @@ export function UpcomingTrips({ onView }: { onView: (trip: Trip) => void }) {
             eyebrow={t.home.marketplaceBadge}
             title={t.home.marketplaceTitle}
           />
-          <Link href="/matches" className="text-link">
+          <Link href={`/matches?view=all&${searchQuery(search)}`} className="text-link">
             {t.home.viewAll}
           </Link>
         </div>

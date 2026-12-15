@@ -1,6 +1,6 @@
 'use client';
 import { createContext, useContext, useState, type ReactNode } from 'react';
-import { trips as initialTrips, requests as initialRequests, type MockTrip, type MockOrder } from './marketplace';
+import { createDemoData, type MockTrip, type MockOrder } from './marketplace';
 export interface Draft {
   from: MockTrip['from'];
   to: MockTrip['to'];
@@ -14,16 +14,22 @@ export interface Draft {
   width: string;
   height: string;
 }
-export const emptyDraft: Draft = { from: 'munich', to: 'shanghai', date: '2026-09-20', arrival: '2026-09-25', weight: '', volume: '', item: '', area: '', length: '', width: '', height: '' };
-function useStore() {
-  const [trips, setTrips] = useState(initialTrips), [requests, setRequests] = useState(initialRequests), [orders, setOrders] = useState<MockOrder[]>([]);
+function useStore(today: string) {
+  // Keep the same fixtures through client navigation, even across UTC midnight.
+  const [initial] = useState(() => createDemoData(today));
+  const emptyDraft: Draft = {
+    from: 'munich', to: 'shanghai', date: initial.firstDate, arrival: initial.deadline,
+    weight: '', volume: '', item: '', area: '', length: '', width: '', height: '',
+  };
+  const [trips, setTrips] = useState(initial.trips), [requests, setRequests] = useState(initial.requests), [orders, setOrders] = useState<MockOrder[]>([]);
   const [drafts, setDrafts] = useState<Record<string, Draft>>({});
-  return { trips, setTrips, requests, setRequests, orders, setOrders, drafts, setDrafts };
+  return { emptyDraft, trips, setTrips, requests, setRequests, orders, setOrders, drafts, setDrafts };
 }
 const Context = createContext<ReturnType<typeof useStore> | null>(null);
-export function MockProvider({ children }: {
+export function MockProvider({ today, children }: {
+  today: string;
   children: ReactNode;
-}) { const store = useStore(); return <Context.Provider value={store}>{children}</Context.Provider>; }
+}) { const store = useStore(today); return <Context.Provider value={store}>{children}</Context.Provider>; }
 export function useMock() {
   const store = useContext(Context); if (!store)
     throw new Error('Missing mock provider'); return store;

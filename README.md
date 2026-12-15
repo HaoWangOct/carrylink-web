@@ -8,13 +8,15 @@ CarryLink is a multilingual marketplace prototype connecting travelers and sende
 
 > **Demo only:** Trips, matches and orders use sample data. Reloading the page resets the marketplace demo state. This prototype does not provide real transactions, payments, identity verification or delivery services. Do not enter real passwords, identity documents or sensitive information. The account demo API is disabled on public hosting.
 
+The screenshots show the November 2026 deployment. The [December progress record](docs/progress/2026-12-15-demo-journeys.md) describes the guest experience in this working version.
+
 ![CarryLink desktop homepage](docs/images/home-desktop.png)
 
 ## Features
 
 - English, Chinese and German language switching across desktop, tablet and mobile layouts.
 - Route search with linked country and city selections and shareable search URLs.
-- Deterministic matching and sorting with sample data, match explanations and empty states.
+- Browse all published sample trips, inspect trip details and compare departure dates, weight and volume against search values.
 - Traveler flows for creating, editing, pausing and resuming demo trips.
 - Sender flows for entering item requests, reviewing matches and confirming demo orders.
 - Registration and login UI prototypes, with the complete simulated account flow available only in local development.
@@ -36,18 +38,19 @@ npm ci
 npm run dev
 ```
 
-Open [http://127.0.0.1:3000](http://127.0.0.1:3000). Start with the homepage search, then try creating a trip or an item request. Sample dates are fixed in September 2026 and are demonstration fixtures.
+Open [http://127.0.0.1:3000](http://127.0.0.1:3000). Start with the homepage search, then try creating a trip or an item request. The first example departure is three days after the server's UTC date. Sample dates stay fixed during client navigation. Reloading starts a fresh demo. A shared search URL keeps its explicit date, while the sample inventory can change.
 
 | Page | Route |
 | --- | --- |
 | Homepage and route search | `/` |
 | Match results | `/matches` |
+| All published demo trips | `/matches?view=all` |
 | Traveler dashboard | `/dashboard` |
 | Create a trip | `/trips/new` |
 | Create an item request | `/requests/new` |
 | Demo order review | `/orders/review` (open from match results) |
 | Demo order details | `/orders/[id]` (open after creation; reset on reload) |
-| Account UI | `/signup`, `/login` (complete simulated flow is local-only) |
+| Account UI | `/signup`, `/login` (local simulation when enabled, guest shortcuts otherwise) |
 
 ## Stack and structure
 
@@ -81,6 +84,15 @@ npm run test:browser
 ```
 
 Browser checks use an existing Chrome, Edge or Chromium installation. Set `CHROME_PATH` if needed; the script does not download a browser. Coverage includes 1440, 768, 390 and 320 px layouts, language switching, keyboard dialogs, search, traveler and sender flows, and demo orders. Reports and original screenshots are written to the ignored `artifacts/` directory.
+
+For the full local regression suite, run `npm run build` first. In separate terminals start `npm run start -- --port 3301` with the default account mode and `CARRYLINK_AUTH_MODE=demo npm run start -- --port 3300` on loopback only. Then run the following checks.
+
+```sh
+BASE_URL=http://127.0.0.1:3301 npm run test:browser
+BASE_URL=http://127.0.0.1:3301 node scripts/check-corrections.mjs
+node scripts/check-auth-server.mjs
+UNAVAILABLE_BASE_URL=http://127.0.0.1:3301 node scripts/check-auth.mjs
+```
 
 ## Live demo and deployment
 

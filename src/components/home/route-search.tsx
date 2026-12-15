@@ -7,7 +7,7 @@ import {
   type City,
   type Country,
 } from "@/content/geography";
-import type { SearchValues } from "@/content/search-types";
+import { searchInputMax, type SearchValues } from "@/content/search-types";
 import { useLanguage } from "../language-provider";
 import { Button } from "../ui/button";
 
@@ -118,7 +118,7 @@ export function RouteSearch({ values, onChange, onSearch, onTraveler }: Props) {
                 required
                 min="0.1"
                 step="0.1"
-                max={key === "weight" ? 32 : 200}
+                max={searchInputMax[key]}
                 value={values[key]}
                 onChange={(event) => update({ [key]: event.target.value })}
                 className="field pr-12"
