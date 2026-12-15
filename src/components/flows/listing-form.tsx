@@ -2,7 +2,7 @@
 import { useRef, useState, type FormEvent } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
-import { useMock, emptyDraft, type Draft } from '@/mock/provider';
+import { useMock, type Draft } from '@/mock/provider';
 import { country, positive, validDate, readSearch, type MockRequest, type MockTrip } from '@/mock/marketplace';
 import { flowCopy } from '@/content/flow-copy';
 import { useLanguage } from '../language-provider';
@@ -25,7 +25,8 @@ function ListingEditor({ kind }: { kind: 'trip' | 'request' }) {
   const existingOrder = originalRequest && store.orders.find(o => o.request.id === originalRequest.id);
   const selected = store.trips.find(t => t.id === params.get('trip'));
   const key = `${kind}:${editId || params.toString()}`;
-  const search = readSearch(params);
+  const { emptyDraft } = store;
+  const search = readSearch(params, emptyDraft.date);
   const initial: Draft = originalTrip ? {
     ...emptyDraft, from: originalTrip.from, to: originalTrip.to, date: originalTrip.date,
     arrival: originalTrip.arrival, weight: String(originalTrip.capacity), volume: String(originalTrip.volume),
@@ -43,14 +44,14 @@ function ListingEditor({ kind }: { kind: 'trip' | 'request' }) {
   const heading = useRef<HTMLHeadingElement>(null);
   const submitted = useRef(false);
   if (existingOrder) return <ExistingRequestOrder order={existingOrder} />;
-  if (!editId && params.has('trip') && (!selected || selected.status !== 'published')) return <Missing />;
+  if (!editId && params.has('trip') && (!selected || selected.status !== 'published' || selected.userId === 'you')) return <Missing />;
   if (editId && (!original || (kind === 'trip' && store.orders.some(o => o.trip.id === editId))))
     return <Missing />;
   function update(change: Partial<Draft>) { store.setDrafts(prev => ({ ...prev, [key]: { ...draft, ...change } })); setError(false); }
   function move(n: number) { setStep(n); setError(false); requestAnimationFrame(() => heading.current?.focus()); }
   const routeValid = country(draft.from) !== country(draft.to) && validDate(draft.arrival) && (kind === 'request' || (validDate(draft.date) && draft.arrival >= draft.date));
   const detailValid = positive(draft.weight) && positive(draft.volume) && (kind === 'trip' || (draft.item.trim().length > 0 && draft.area.trim().length > 0 && [draft.length, draft.width, draft.height].every(positive)));
-  const trip: MockTrip = { id: original?.id || '', userId: 'you', name: 'Demo', initials: 'D', rating: 0, trips: 0, from: draft.from, to: draft.to, date: draft.date, arrival: draft.arrival, capacity: +draft.weight, volume: +draft.volume, price: 0, color: '#fc5000', status: originalTrip?.status || 'published' };
+  const trip: MockTrip = { id: original?.id || '', userId: 'you', name: 'Demo', initials: 'D', rating: 0, from: draft.from, to: draft.to, date: draft.date, arrival: draft.arrival, capacity: +draft.weight, volume: +draft.volume, color: '#fc5000', status: originalTrip?.status || 'published' };
   const request: MockRequest = { id: '', userId: 'you', from: draft.from, to: draft.to, deadline: draft.arrival, weight: +draft.weight, volume: +draft.volume, item: draft.item.trim(), area: draft.area.trim(), length: +draft.length, width: +draft.width, height: +draft.height };
   function submit(e: FormEvent) {
     e.preventDefault();

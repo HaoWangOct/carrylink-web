@@ -221,6 +221,35 @@ try {
   assert.equal((await response.json()).state.profile, null);
   results.push('EN/ZH/DE copy and validation; desktop/tablet/390px/320px signup, verification, profile and login layouts; missing/invalid session recovery; origin, payload and cache guards.');
 
+  const interrupted = await browser.newPage({ viewport: { width: 320, height: 800 } });
+  const endpoint = '**/api/auth/demo';
+  for (const fail of [
+    route => route.abort(),
+    route => route.fulfill({ status: 502, body: 'Bad gateway' }),
+    route => route.fulfill({ json: { state: { stage: 'anonymous' } } }),
+    route => route.fulfill({ json: { state: { stage: 'complete', identity: {}, profile: {} } } }),
+  ]) {
+    await interrupted.route(endpoint, fail, { times: 1 });
+    await interrupted.goto(baseUrl + '/login');
+    await heading(interrupted, 'Could not connect to the local account demo.');
+    assert.equal(await interrupted.locator('input, form, ol').count(), 0);
+    await button(interrupted, 'Try again').click();
+    await interrupted.locator('#password').waitFor();
+  }
+  await interrupted.route(endpoint, route => route.fulfill({
+    status: 400, json: { error: 'failed', state: { stage: 'complete' } },
+  }), { times: 1 });
+  await button(interrupted, 'Continue with Google').click();
+  await interrupted.locator('#auth-error').waitFor();
+  assert.equal(new URL(interrupted.url()).pathname, '/login');
+  assert.equal(await interrupted.locator('a[href="/signup/complete-profile"]').count(), 0);
+  await interrupted.route(endpoint, route => route.fulfill({ status: 503, json: { error: 'unavailable' } }));
+  await interrupted.goto(baseUrl + '/signup');
+  await heading(interrupted, 'Explore CarryLink without an account');
+  // Next's route announcer is outside the account surface and also has role=alert.
+  assert.equal(await interrupted.locator('main').locator('input, form, ol, [role=alert]').count(), 0);
+  results.push('Failed, malformed and unavailable account checks hide credentials and signup steps. Retry restores the local form.');
+
   await button(attempts, 'Resend code').waitFor();
   await attempts.waitForFunction(() => [...document.querySelectorAll('button')].some(el => el.textContent === 'Resend code' && !el.disabled), { }, { timeout: 65_000 });
   await button(attempts, 'Resend code').click();
@@ -229,17 +258,41 @@ try {
   await verify(attempts, '123456');
   results.push('Five failed attempts block further verification; real 60-second resend countdown and server cooldown; resend restores verification.');
   if (process.env.UNAVAILABLE_BASE_URL) {
-    const unavailable = await browser.newPage();
+    const unavailable = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
     const url = process.env.UNAVAILABLE_BASE_URL;
-    await unavailable.goto(url + '/signup');
-    await heading(unavailable, 'Account setup is not enabled. You can return to the marketplace demo.');
-    assert.equal(await unavailable.locator('input').count(), 0);
+    const probes = [];
+    unavailable.on('request', r => { if (r.url().includes('/api/auth/')) probes.push(r.method()); });
+    await unavailable.goto(url);
+    assert.equal(await unavailable.locator('header a[href="/signup"],header a[href="/login"]').count(), 0);
+    await unavailable.getByRole('link', { name: 'Try the demo', exact: true }).click();
+    await unavailable.waitForURL('**/#travelers-and-senders');
+    await unavailable.locator('#travelers-and-senders button').click();
+    await heading(unavailable, 'Create Trip');
+    await unavailable.setViewportSize({ width: 320, height: 800 });
+    await button(unavailable, 'Menu').click();
+    await unavailable.locator('#mobile-navigation').getByRole('link', { name: 'Try the demo' }).click();
+    await unavailable.waitForURL('**/#travelers-and-senders');
+    await unavailable.locator('#travelers-and-senders a').click();
+    await heading(unavailable, 'Create Request');
+    for (const path of ['/signup', '/login', '/signup/complete-profile']) {
+      await unavailable.goto(url + path);
+      await heading(unavailable, 'Explore CarryLink without an account');
+      assert.equal(await unavailable.locator('main').locator('input, form, ol, [role=alert]').count(), 0);
+      for (const lang of ['zh', 'de', 'en']) {
+        await unavailable.locator('#auth-language').selectOption(lang);
+        assert.equal(await unavailable.locator('main a[href="/requests/new"],main a[href="/trips/new"]').count(), 2);
+        assert.equal(await unavailable.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
+      }
+    }
+    await unavailable.locator('main a[href="/requests/new"]').click();
+    await heading(unavailable, 'Create Request');
+    assert.deepEqual(probes, []);
     for (const method of ['GET', 'POST']) {
       const r = await unavailable.request.fetch(url + '/api/auth/demo', { method, headers: { Origin: url, 'Content-Type': 'application/json' }, ...(method === 'POST' ? { data: { action: 'google' } } : {}) });
       assert.equal(r.status(), 503);
       assert.deepEqual(await r.json(), { error: 'unavailable' });
     }
-    results.push('Configured unavailable provider: no signup inputs; GET and POST return 503.');
+    results.push('Desktop and mobile guest entry, EN/ZH/DE recovery links without credentials or automatic account requests, direct API GET and POST return 503.');
   }
   assert.deepEqual(errors, []);
   assert.deepEqual(external, []);

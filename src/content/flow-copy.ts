@@ -1,5 +1,8 @@
 import type { Language } from './geography';
 const copy = {
+  tryDemo: ['Try the demo', '体验演示', 'Demo testen'],
+  allTrips: ['All trips', '全部行程', 'Alle Reisen'],
+  tripDetails: ['Trip details', '行程详情', 'Reisedetails'],
   demo: ['Interactive demo · Changes last until you reload. No booking or payment.', '交互演示 · 刷新后数据重置，不产生预订或付款。', 'Interaktive Demo · Änderungen bleiben bis zum Neuladen. Keine Buchung oder Zahlung.'],
   dashboard: ['Dashboard', '控制台', 'Übersicht'], traveler: ['Traveler dashboard', '旅行者控制台', 'Reiseübersicht'],
   newTrip: ['Create Trip', '创建行程', 'Reise erstellen'], newRequest: ['Create Request', '创建需求', 'Anfrage erstellen'],
@@ -24,7 +27,7 @@ const copy = {
   reason: ['Same cities · sufficient weight and volume · dates fit', '城市一致 · 重量和体积充足 · 日期符合', 'Gleiche Städte · Gewicht und Volumen passen · passende Daten'],
   fit: ['Approximate comparison only. Item dimensions and handover arrangements need review.', '仅为粗略比较，物品尺寸及交接安排需另行确认。', 'Nur grober Vergleich. Artikelmaße und Übergabe müssen geprüft werden.'],
   select: ['Review match', '查看匹配', 'Treffer prüfen'], find: ['Find matches', '查找匹配', 'Treffer finden'],
-  best: ['Best match', '最佳匹配', 'Beste Übereinstimmung'], good: ['Good match', '合适匹配', 'Gute Übereinstimmung'],
+  incomplete: ['Check the route, date, weight and volume to preview matches.', '请检查路线、日期、重量和体积，再预览匹配结果。', 'Prüfe Route, Datum, Gewicht und Volumen für die Vorschau.'],
   sort: ['Sort by', '排序', 'Sortieren nach'], earliest: ['Earliest departure', '最早出发', 'Früheste Abreise'], capacity: ['Most capacity', '最大容量', 'Größte Kapazität'],
   orderReview: ['Review demo order', '检查演示订单', 'Demo-Auftrag prüfen'], price: ['Price summary', '价格摘要', 'Preisübersicht'],
   undecided: ['Not quoted · pricing and fees are not set in this demo.', '暂无报价 · 演示未设定价格及费用。', 'Kein Angebot · Preise und Gebühren sind in dieser Demo nicht festgelegt.'],

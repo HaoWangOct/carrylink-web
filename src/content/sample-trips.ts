@@ -7,28 +7,24 @@ export interface Trip {
   name: string;
   initials: string;
   rating: number;
-  trips: number;
   from: City;
   to: City;
   date: string;
   capacity: number;
-  price: number;
   color: string;
 }
 
 // Illustrative marketplace records; no live inventory or matching service.
-export const sampleTrips: Trip[] = [
+const samples: (Omit<Trip, "date"> & { daysAfterFirst: number })[] = [
   {
     id: "alex",
     name: "Alex M.",
     initials: "AM",
     rating: 4.9,
-    trips: 32,
     from: "munich",
     to: "shanghai",
-    date: "2026-09-20",
+    daysAfterFirst: 0,
     capacity: 8,
-    price: 25,
     color: "#fc5000",
   },
   {
@@ -36,12 +32,10 @@ export const sampleTrips: Trip[] = [
     name: "Emma W.",
     initials: "EW",
     rating: 4.8,
-    trips: 18,
     from: "frankfurt",
     to: "beijing",
-    date: "2026-09-21",
+    daysAfterFirst: 1,
     capacity: 5,
-    price: 22,
     color: "#070607",
   },
   {
@@ -49,12 +43,10 @@ export const sampleTrips: Trip[] = [
     name: "Daniel K.",
     initials: "DK",
     rating: 5,
-    trips: 47,
     from: "munich",
     to: "shanghai",
-    date: "2026-09-22",
+    daysAfterFirst: 2,
     capacity: 10,
-    price: 28,
     color: "#a0a0a0",
   },
   {
@@ -62,22 +54,33 @@ export const sampleTrips: Trip[] = [
     name: "Li Wei",
     initials: "LW",
     rating: 4.7,
-    trips: 12,
     from: "berlin",
     to: "chengdu",
-    date: "2026-09-23",
+    daysAfterFirst: 3,
     capacity: 6,
-    price: 20,
     color: "#5a5a5a",
   },
 ];
+
+// Calendar offsets are illustrative. No live travel cutoff is inferred.
+export function addDemoDays(isoDate: string, days: number) {
+  const date = new Date(isoDate + "T00:00:00Z");
+  date.setUTCDate(date.getUTCDate() + days);
+  return date.toISOString().slice(0, 10);
+}
+
+export function sampleTrips(firstDate: string): Trip[] {
+  return samples.map(({ daysAfterFirst, ...trip }) => ({
+    ...trip, date: addDemoDays(firstDate, daysAfterFirst),
+  }));
+}
 
 export const initialSearch: SearchValues = {
   fromCountry: "DE",
   fromCity: "munich",
   toCountry: "CN",
   toCity: "shanghai",
-  date: "2026-09-20",
+  date: "", // Use the session's first departure if the URL omits a date.
   weight: "2",
   volume: "5",
 };

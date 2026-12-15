@@ -1,5 +1,6 @@
 import { cities } from "@/content/geography";
 import { formatDate, type Trip } from "@/content/sample-trips";
+import type { MockTrip } from "@/mock/marketplace";
 import { useLanguage } from "../language-provider";
 import { Button } from "../ui/button";
 
@@ -28,8 +29,8 @@ export function TripCard({
   trip,
   onView,
 }: {
-  trip: Trip;
-  onView: (trip: Trip) => void;
+  trip: MockTrip;
+  onView: (trip: MockTrip) => void;
 }) {
   const { lang, t } = useLanguage();
   const h = t.home;
@@ -50,7 +51,7 @@ export function TripCard({
           <span aria-hidden="true">📅 </span>
           <time dateTime={trip.date}>{formatDate(trip.date, lang)}</time> ·{" "}
           <span aria-hidden="true">⚖️ </span>
-          {trip.capacity} kg
+          {trip.capacity} kg · {trip.volume} L
         </p>
       </div>
       <div className="flex items-center justify-between gap-2 border-t border-soft-line pt-4">

@@ -48,7 +48,7 @@ export function Footer({
                       <Link
                         href={
                           index === 0
-                            ? "/matches"
+                            ? "#route-search"
                             : index === 2
                               ? "/#how-it-works"
                               : "/#safety"

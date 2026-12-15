@@ -26,6 +26,7 @@ try {
     assert.ok(await initial.getByRole('link', { name: 'Find a Traveler', exact: true }).count());
     assert.equal(await initial.locator('#trip-weight').inputValue(), query ? '4.5' : '2');
     assert.equal(await initial.locator('#trip-volume').inputValue(), query ? '11' : '5');
+    if (query) assert.equal(await initial.locator('#trip-date').inputValue(), '2026-09-21');
     assert.equal(await initial.locator('#from-city').inputValue(), query ? 'frankfurt' : 'munich');
     assert.notEqual((await initial.locator('body').innerText()).trim(), 'Loading…');
   }
@@ -60,6 +61,18 @@ try {
     }
   }
 
+  await page.goto(baseUrl);
+  for (const [field, invalid] of [['weight', ''], ['weight', '-2'], ['volume', '0.01'], ['date', '']]) {
+    const input = page.locator('#trip-' + field);
+    const previous = await input.inputValue();
+    await input.fill(invalid);
+    await page.locator('#matching [role=status]').filter({ hasText: 'Check the route' }).waitFor();
+    assert.equal(await page.locator('#matching article').count(), 0);
+    await input.fill(previous);
+    await page.locator('#matching article').nth(1).waitFor();
+  }
+  results.push('Empty date, missing or negative weight and invalid volume suppress match claims until corrected.');
+
   for (const [width, height] of [[1440, 1000], [768, 1024], [390, 844]]) {
     await page.setViewportSize({ width, height });
     await page.goto(baseUrl);
@@ -84,9 +97,47 @@ try {
   results.push('R1: homepage match CTA retains 7 kg/12 L at desktop, tablet and mobile; request dimensions survive Previous and review.');
 
   await page.goto(`${baseUrl}/?weight=4.5&volume=11`);
+  const frankfurt = page.locator('#trips article').filter({ hasText: 'Emma W.' });
+  const frankfurtDate = await frankfurt.locator('time').getAttribute('datetime');
+  await frankfurt.getByRole('button').click();
+  const details = page.getByRole('dialog', { name: 'Trip details' });
+  assert.match(await details.innerText(), /Frankfurt → Beijing/);
+  assert.match(await details.innerText(), /5 kg \/ 25 L/);
+  assert.doesNotMatch(await details.innerText(), /€|verified/i);
+  await responsive('trip-details');
+  await details.getByRole('link', { name: 'Create Request' }).click();
+  await heading('Create Request');
+  assert.equal(await page.locator('#arrival').inputValue(), frankfurtDate);
+  assert.equal(await page.locator('#from-city').inputValue(), 'frankfurt');
+  assert.equal(await page.locator('#to-city').inputValue(), 'beijing');
+  await next();
+  assert.equal(await page.locator('#weight').inputValue(), '4.5');
+  assert.equal(await page.locator('#volume').inputValue(), '11');
+  await page.goto(`${baseUrl}/?weight=4.5&volume=11`);
+  await page.locator('#trips').getByRole('link', { name: /View all trips/ }).click();
+  await heading('All trips');
+  assert.equal(await page.locator('main article').count(), 4);
+  assert.equal(await page.locator('main article details').count(), 0, 'unfiltered trips are not matches');
+  await page.locator('#sort').selectOption('capacity');
+  await page.waitForURL(/sort=capacity/);
+  assert.match(await page.locator('main article').first().innerText(), /Daniel K/);
+  await responsive('all-trips');
+  await page.locator('main article').filter({ hasText: 'Emma W.' }).getByRole('link').click();
+  await heading('Create Request');
+  assert.equal(await page.locator('#arrival').inputValue(), frankfurtDate);
+  await next();
+  assert.equal(await page.locator('#weight').inputValue(), '4.5');
+  assert.equal(await page.locator('#volume').inputValue(), '11');
+  results.push('Trip details and All trips keep selected cities/arrival and search measurements. Browsing lists all four without match claims.');
+
+  await page.goto(`${baseUrl}/?weight=4.5&volume=11`);
   assert.equal(await page.locator('#trip-weight').inputValue(), '4.5');
   await page.locator('#route-search').getByRole('button', { name: 'Find a Traveler', exact: true }).click();
   await heading('Match results');
+  const reason = page.locator('main article details').first();
+  await reason.locator('summary').click();
+  assert.match(await reason.innerText(), /8 ≥ 4.5/);
+  assert.match(await reason.innerText(), /25 ≥ 11/);
   await link('Edit search').click();
   await page.locator('#route-search').waitFor();
   assert.equal(await page.locator('#trip-volume').inputValue(), '11');
@@ -100,7 +151,10 @@ try {
   results.push('R1/R3: hydrated URL search, Edit search and results-page handoff retain non-default values.');
 
   await page.goto(`${baseUrl}/requests/new`);
-  await page.locator('#arrival').fill('2026-09-19');
+  const firstDeparture = Date.parse(await page.locator('#arrival').inputValue());
+  const early = new Date(firstDeparture - 86400000).toISOString().slice(0, 10);
+  const later = new Date(firstDeparture + 5 * 86400000).toISOString().slice(0, 10);
+  await page.locator('#arrival').fill(early);
   await next();
   const values = { item: 'X'.repeat(300), area: 'Y'.repeat(300), weight: '2', volume: '5', length: '20', width: '20', height: '10' };
   for (const [id, value] of Object.entries(values)) await page.locator(`#${id}`).fill(value);
@@ -112,17 +166,17 @@ try {
   await responsive('empty-request');
   await link('Edit request').click();
   await heading('Edit request');
-  assert.equal(await page.locator('#arrival').inputValue(), '2026-09-19');
+  assert.equal(await page.locator('#arrival').inputValue(), early);
   assert.equal(await page.locator('#from-city').inputValue(), 'munich');
   assert.equal(await page.locator('#to-city').inputValue(), 'shanghai');
-  await page.locator('#arrival').fill('2026-09-25');
+  await page.locator('#arrival').fill(later);
   await next();
   for (const [id, value] of Object.entries(values)) assert.equal(await page.locator(`#${id}`).inputValue(), value);
   await link('Back to dashboard').click();
   await heading('Traveler dashboard');
   await link('Edit request').click();
   await heading('Edit request');
-  assert.equal(await page.locator('#arrival').inputValue(), '2026-09-25');
+  assert.equal(await page.locator('#arrival').inputValue(), later);
   await next();
   await next();
   await responsive('revised-request');

@@ -1,6 +1,9 @@
 "use client";
 import Link from "next/link";
 import { authCopy } from "@/content/auth-copy";
+import { flowCopy } from "@/content/flow-copy";
+import { useLocalAccounts } from "./auth/demo-mode";
+import { usePathname } from "next/navigation";
 
 import { useEffect, useRef, useState } from "react";
 import { BrandLogo } from "./brand-logo";
@@ -15,6 +18,10 @@ export function Navigation({
 }) {
   const { lang, setLang, t, ui } = useLanguage();
   const accountCopy = authCopy(lang);
+  const localAccounts = useLocalAccounts();
+  const home = usePathname() === "/" ? "" : "/";
+  const startHref = localAccounts ? "/signup" : `${home}#travelers-and-senders`;
+  const startLabel = localAccounts ? t.nav.getStarted : flowCopy(lang).tryDemo;
   const [open, setOpen] = useState(false);
   const [languagesOpen, setLanguagesOpen] = useState(false);
   const languageRef = useRef<HTMLDivElement>(null);
@@ -60,7 +67,7 @@ export function Navigation({
       "rounded-full px-4 py-2 text-sm font-medium text-body transition-colors hover:bg-surface hover:text-ink";
     return (
       <>
-        <Link href="/matches" className={cls} onClick={() => setOpen(false)}>
+        <Link href={`${home}#route-search`} className={cls} onClick={() => setOpen(false)}>
           {t.nav.findTraveler}
         </Link>
         <button
@@ -78,8 +85,8 @@ export function Navigation({
         <Link href="/#safety" className={cls} onClick={() => setOpen(false)}>
           {t.nav.safety}
         </Link>
-        <Link href="/login" className={cls} onClick={() => setOpen(false)}>{accountCopy.login}</Link>
-        {mobile && <Link href="/signup" className={cls} onClick={() => setOpen(false)}>{accountCopy.signupLink}</Link>}
+        {localAccounts && <Link href="/login" className={cls} onClick={() => setOpen(false)}>{accountCopy.login}</Link>}
+        {mobile && <Link href={startHref} className={cls} onClick={() => setOpen(false)}>{localAccounts ? accountCopy.signupLink : startLabel}</Link>}
         {mobile && (
           <button
             className={cls}
@@ -180,8 +187,8 @@ export function Navigation({
               {t.nav.login}
             </button>
             <div className="hidden sm:block">
-              <Link href="/signup" className="inline-flex min-h-11 items-center rounded-xl bg-orange px-5 py-2.5 text-sm font-semibold text-white hover:bg-orange-hover">
-                {t.nav.getStarted}
+              <Link href={startHref} className="inline-flex min-h-11 items-center rounded-xl bg-orange px-5 py-2.5 text-sm font-semibold text-white hover:bg-orange-hover">
+                {startLabel}
               </Link>
             </div>
             <button
