@@ -136,3 +136,11 @@ Reviewer/Historian 只读初审和复审。初审指出目标隔离、宽泛异�
 - **发布准备。** 复审发现历史记录含本机用户名，已在 `2026-09-12-local-postgresql-foundation.md` 中改为占位符。`.gitignore` 排除 Vercel 本地状态。`prisma.config.ts` 仅在生成客户端时省略数据库配置。实际数据库命令仍校验环境及目标。更新[账户文档](../database/private-accounts.md)、[ADR-008](../decisions/ADR-008-supabase-private-drafts.md)和本记录。
 - **验证。** 从 Git 暂存区将文件导出到空目录，确认没有本机环境文件和数据目录。带不可用的占位数据库地址运行 `npm ci --prefer-offline --no-audit --no-fund` 成功，客户端生成不依赖数据库。对同一目标执行生产模式下的 `prisma validate` 按预期被拒绝。`npm run lint`、`npm run typecheck`、`npm run build` 和 `git diff --cached --check` 通过。依赖安装提示 ESLint 9 已弃用，本轮未升级工具链。
 - **发布范围。** 本次推送包含数据库基础、并发验证、开发账户、私有草稿及研究记录。Vercel 对外提供公开演示，真实认证及草稿仍限本机开发。没有授权生产数据库变更或真实资料上线。以 GitHub 合并记录、Vercel 对应提交状态和正式域名浏览器验收确认发布结果。
+
+### 正式站点验收
+
+[PR #5](https://github.com/HaoWangOct/carrylink-web/pull/5) 的预览构建成功，预览页面需要 Vercel 登录。干净生产构建在本机通过 7 组浏览器检查。合并提交 [091f0ea](https://github.com/HaoWangOct/carrylink-web/commit/091f0eae22c5f79a481c39013d87238648f5939e) 的 [Vercel 部署](https://vercel.com/carrylink/carrylink-web/FBKyN8JJ9zX63d9wbDzmb64fg5Qr) 成功，[正式站点](https://carrylink-web.vercel.app/) 首页静态资源摘要随之更新。首页、控制台、发布行程、发布需求及匹配页均返回 200。账户页返回 307 并指向演示控制台，私有 API、确认回调和数据库演示页均返回 404。
+
+使用正式域名作为 `BASE_URL` 运行 `node scripts/check-corrections.mjs`，8 组通过。`node scripts/check-browser.mjs` 首次在需求表单重新进入时等待物品字段超时。对照复现发现，旧表单与控制台存在同名导航链接，立即点击时仍停留在旧表单第 2 步，下一步便进入第 3 步。依次等待控制台标题、新表单标题与路线字段后，重新进入第 2 步时保留了原有物品。
+
+本次后续改动限定在 `scripts/check-browser.mjs` 和本记录。Reviewer/Historian 比对确认原有断言及操作顺序未变，应用与数据库均未修改。定向 ESLint 通过。再次以正式域名运行浏览器脚本，7 组全部通过，覆盖三语、320 至 1440 像素布局、双角色流程、草稿恢复和模拟订单。两套脚本总计通过 15 组。真实账户公开启用及生产数据托管仍需单独决策。
