@@ -7,5 +7,5 @@ export interface AuthAdapter {
   read(sessionId?: string): AuthView;
   execute(command: AuthCommand, sessionId?: string): AdapterResponse;
 }
-// No partial live implementation: credentials alone must never turn on sending.
+// This adapter serves the demo endpoint only. Private accounts use /api/account.
 export function getAuthAdapter(): AuthAdapter | null { return authMode() === 'demo' ? demoAdapter : null; }
