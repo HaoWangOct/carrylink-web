@@ -1,0 +1,470 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum UserStatus {
+  ACTIVE
+  SUSPENDED
+  CLOSED
+}
+
+enum CapabilityStatus {
+  DRAFT
+  ACTIVE
+  ELIGIBLE
+  RESTRICTED
+}
+
+enum TripStatus {
+  DRAFT
+  PUBLISHED
+  PAUSED
+  IN_PROGRESS
+  COMPLETED
+  CANCELLED
+  EXPIRED
+}
+
+enum FlightStatus {
+  PLANNED
+  DELAYED
+  DEPARTED
+  ARRIVED
+  CANCELLED
+}
+
+enum RequestStatus {
+  DRAFT
+  OPEN
+  COMMITTED
+  FULFILLED
+  WITHDRAWN
+  EXPIRED
+}
+
+enum MatchStatus {
+  PROPOSED
+  ACCEPTED
+  REJECTED
+  WITHDRAWN
+  EXPIRED
+  STALE
+}
+
+enum ReservationStatus {
+  HELD
+  COMMITTED
+  RELEASED
+  EXPIRED
+}
+
+enum OrderPhysicalStatus {
+  MATCHED
+  HANDOVER_PENDING
+  HANDED_OVER
+  IN_TRANSIT
+  DELIVERY_PENDING
+  DELIVERED
+  COMPLETED
+  CANCELLED
+  EXPIRED
+  CLOSED_EXCEPTION
+}
+
+enum OrderFinancialStatus {
+  NOT_QUOTED
+  PAYMENT_PENDING
+  PAID
+  PAYMENT_FAILED
+  REFUND_PENDING
+  PARTIALLY_REFUNDED
+  REFUNDED
+}
+
+enum OrderCaseStatus {
+  NONE
+  DISPUTED
+}
+
+enum VerificationStatus {
+  NOT_STARTED
+  PENDING
+  VERIFIED
+  FAILED
+  EXPIRED
+  REVOKED
+}
+
+enum JobStatus {
+  PENDING
+  PROCESSING
+  SUCCEEDED
+  FAILED
+  DEAD_LETTER
+}
+
+model User {
+  id                    String                 @id @db.Uuid
+  authIssuer            String                 @map("auth_issuer")
+  authSubject           String                 @map("auth_subject")
+  status                UserStatus             @default(ACTIVE)
+  locale                String                 @default("en") @db.VarChar(16)
+  createdAt             DateTime               @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt             DateTime               @updatedAt @map("updated_at") @db.Timestamptz(6)
+  profile               Profile?
+  travelerProfile       TravelerProfile?
+  senderCapability      SenderCapability?
+  listingDrafts         ListingDraft[]
+  trips                 Trip[]
+  requests              Request[]
+  proposedMatches       Match[]                @relation("MatchProposer")
+  sentOrders            Order[]                @relation("OrderSender")
+  carriedOrders         Order[]                @relation("OrderTraveler")
+  identityVerifications IdentityVerification[]
+
+  @@unique([authIssuer, authSubject])
+  @@map("users")
+}
+
+model Profile {
+  id           String    @id @db.Uuid
+  userId       String    @unique @map("user_id") @db.Uuid
+  displayName  String    @map("display_name") @db.VarChar(120)
+  firstName    String?   @map("first_name") @db.VarChar(120)
+  lastName     String?   @map("last_name") @db.VarChar(120)
+  dateOfBirth  DateTime? @map("date_of_birth") @db.Date
+  countryCode  String?   @map("country_code") @db.Char(2)
+  cityLabel    String?   @map("city_label") @db.VarChar(160)
+  addressLine  String?   @map("address_line") @db.VarChar(300)
+  contactEmail String?   @map("contact_email") @db.VarChar(320)
+  phone        String?   @db.VarChar(32)
+  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt    DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+  user         User      @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@map("profiles")
+}
+
+model TravelerProfile {
+  id        String           @id @db.Uuid
+  userId    String           @unique @map("user_id") @db.Uuid
+  status    CapabilityStatus @default(DRAFT)
+  publicBio String?          @map("public_bio") @db.VarChar(500)
+  createdAt DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime         @updatedAt @map("updated_at") @db.Timestamptz(6)
+  user      User             @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@map("traveler_profiles")
+}
+
+model SenderCapability {
+  id                String           @id @db.Uuid
+  userId            String           @unique @map("user_id") @db.Uuid
+  status            CapabilityStatus @default(ACTIVE)
+  contactPreference String?          @map("contact_preference") @db.VarChar(32)
+  createdAt         DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt         DateTime         @updatedAt @map("updated_at") @db.Timestamptz(6)
+  user              User             @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@map("sender_capabilities")
+}
+
+model City {
+  id                  String    @id @db.Uuid
+  code                String    @unique @db.VarChar(32)
+  countryCode         String    @map("country_code") @db.Char(2)
+  name                String    @db.VarChar(120)
+  timeZone            String    @map("time_zone") @db.VarChar(80)
+  originTrips         Trip[]    @relation("TripOrigin")
+  destinationTrips    Trip[]    @relation("TripDestination")
+  originRequests      Request[] @relation("RequestOrigin")
+  destinationRequests Request[] @relation("RequestDestination")
+
+  @@index([countryCode, name])
+  @@map("cities")
+}
+
+model Trip {
+  id                  String        @id @db.Uuid
+  travelerId          String        @map("traveler_id") @db.Uuid
+  originCityId        String        @map("origin_city_id") @db.Uuid
+  destinationCityId   String        @map("destination_city_id") @db.Uuid
+  departureAt         DateTime?     @map("departure_at") @db.Timestamptz(6)
+  arrivalAt           DateTime?     @map("arrival_at") @db.Timestamptz(6)
+  originTimeZone      String?       @map("origin_time_zone") @db.VarChar(80)
+  destinationTimeZone String?       @map("destination_time_zone") @db.VarChar(80)
+  status              TripStatus    @default(DRAFT)
+  termsVersion        Int           @default(1) @map("terms_version")
+  version             Int           @default(1)
+  createdAt           DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt           DateTime      @updatedAt @map("updated_at") @db.Timestamptz(6)
+  traveler            User          @relation(fields: [travelerId], references: [id], onDelete: Restrict)
+  originCity          City          @relation("TripOrigin", fields: [originCityId], references: [id], onDelete: Restrict)
+  destinationCity     City          @relation("TripDestination", fields: [destinationCityId], references: [id], onDelete: Restrict)
+  flights             Flight[]
+  capacity            Capacity?
+  matches             Match[]
+  reservations        Reservation[]
+  orders              Order[]
+
+  @@index([originCityId, destinationCityId, departureAt, status], map: "trips_route_departure_status_idx")
+  @@index([travelerId, status], map: "trips_traveler_status_idx")
+  @@map("trips")
+}
+
+model Flight {
+  id                 String       @id @db.Uuid
+  tripId             String       @map("trip_id") @db.Uuid
+  sequence           Int
+  airlineCode        String?      @map("airline_code") @db.VarChar(8)
+  flightNumber       String?      @map("flight_number") @db.VarChar(16)
+  departureAirport   String       @map("departure_airport") @db.Char(3)
+  arrivalAirport     String       @map("arrival_airport") @db.Char(3)
+  scheduledDeparture DateTime     @map("scheduled_departure") @db.Timestamptz(6)
+  scheduledArrival   DateTime     @map("scheduled_arrival") @db.Timestamptz(6)
+  status             FlightStatus @default(PLANNED)
+  provenance         String       @default("traveler_input") @db.VarChar(32)
+  createdAt          DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt          DateTime     @updatedAt @map("updated_at") @db.Timestamptz(6)
+  trip               Trip         @relation(fields: [tripId], references: [id], onDelete: Cascade)
+
+  @@unique([tripId, sequence])
+  @@map("flights")
+}
+
+model Capacity {
+  id                  String        @id @db.Uuid
+  tripId              String        @unique @map("trip_id") @db.Uuid
+  totalWeightGrams    Int           @map("total_weight_grams")
+  totalVolumeCm3      Int           @map("total_volume_cm3")
+  reservedWeightGrams Int           @default(0) @map("reserved_weight_grams")
+  reservedVolumeCm3   Int           @default(0) @map("reserved_volume_cm3")
+  maxItemLengthMm     Int?          @map("max_item_length_mm")
+  maxItemWidthMm      Int?          @map("max_item_width_mm")
+  maxItemHeightMm     Int?          @map("max_item_height_mm")
+  closed              Boolean       @default(false)
+  version             Int           @default(1)
+  createdAt           DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt           DateTime      @updatedAt @map("updated_at") @db.Timestamptz(6)
+  trip                Trip          @relation(fields: [tripId], references: [id], onDelete: Restrict)
+  reservations        Reservation[]
+
+  @@unique([id, tripId])
+  @@map("capacities")
+}
+
+model Request {
+  id                String        @id @db.Uuid
+  senderId          String        @map("sender_id") @db.Uuid
+  originCityId      String        @map("origin_city_id") @db.Uuid
+  destinationCityId String        @map("destination_city_id") @db.Uuid
+  readyAt           DateTime      @map("ready_at") @db.Timestamptz(6)
+  deadlineAt        DateTime      @map("deadline_at") @db.Timestamptz(6)
+  itemDescription   String        @map("item_description") @db.VarChar(500)
+  itemCategoryCode  String?       @map("item_category_code") @db.VarChar(64)
+  itemPolicyVersion String?       @map("item_policy_version") @db.VarChar(64)
+  weightGrams       Int           @map("weight_grams")
+  volumeCm3         Int           @map("volume_cm3")
+  lengthMm          Int?          @map("length_mm")
+  widthMm           Int?          @map("width_mm")
+  heightMm          Int?          @map("height_mm")
+  status            RequestStatus @default(DRAFT)
+  version           Int           @default(1)
+  createdAt         DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt         DateTime      @updatedAt @map("updated_at") @db.Timestamptz(6)
+  sender            User          @relation(fields: [senderId], references: [id], onDelete: Restrict)
+  originCity        City          @relation("RequestOrigin", fields: [originCityId], references: [id], onDelete: Restrict)
+  destinationCity   City          @relation("RequestDestination", fields: [destinationCityId], references: [id], onDelete: Restrict)
+  matches           Match[]
+  reservations      Reservation[]
+  order             Order?
+
+  @@index([originCityId, destinationCityId, deadlineAt, status], map: "requests_route_deadline_status_idx")
+  @@index([senderId, status], map: "requests_sender_status_idx")
+  @@map("requests")
+}
+
+model Match {
+  id                  String       @id @db.Uuid
+  requestId           String       @map("request_id") @db.Uuid
+  tripId              String       @map("trip_id") @db.Uuid
+  proposerId          String       @map("proposer_id") @db.Uuid
+  requestVersion      Int          @map("request_version")
+  tripVersion         Int          @map("trip_version")
+  rankingVersion      String       @map("ranking_version") @db.VarChar(64)
+  status              MatchStatus  @default(PROPOSED)
+  senderConsentedAt   DateTime?    @map("sender_consented_at") @db.Timestamptz(6)
+  travelerConsentedAt DateTime?    @map("traveler_consented_at") @db.Timestamptz(6)
+  expiresAt           DateTime?    @map("expires_at") @db.Timestamptz(6)
+  reasonSnapshot      Json         @map("reason_snapshot")
+  createdAt           DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt           DateTime     @updatedAt @map("updated_at") @db.Timestamptz(6)
+  request             Request      @relation(fields: [requestId], references: [id], onDelete: Restrict)
+  trip                Trip         @relation(fields: [tripId], references: [id], onDelete: Restrict)
+  proposer            User         @relation("MatchProposer", fields: [proposerId], references: [id], onDelete: Restrict)
+  reservation         Reservation?
+  order               Order?
+
+  @@unique([requestId, tripId])
+  @@index([requestId, status], map: "matches_request_status_idx")
+  @@index([tripId, status], map: "matches_trip_status_idx")
+  @@unique([id, tripId, requestId])
+  @@map("matches")
+}
+
+model Reservation {
+  id          String            @id @db.Uuid
+  capacityId  String            @map("capacity_id") @db.Uuid
+  tripId      String            @map("trip_id") @db.Uuid
+  requestId   String            @map("request_id") @db.Uuid
+  matchId     String            @unique @map("match_id") @db.Uuid
+  orderId     String?           @unique @map("order_id") @db.Uuid
+  weightGrams Int               @map("weight_grams")
+  volumeCm3   Int               @map("volume_cm3")
+  status      ReservationStatus @default(HELD)
+  expiresAt   DateTime?         @map("expires_at") @db.Timestamptz(6)
+  createdAt   DateTime          @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime          @updatedAt @map("updated_at") @db.Timestamptz(6)
+  capacity    Capacity          @relation(fields: [capacityId, tripId], references: [id, tripId], onDelete: Restrict, onUpdate: Restrict, map: "reservations_capacity_trip_fkey")
+  trip        Trip              @relation(fields: [tripId], references: [id], onDelete: Restrict)
+  request     Request           @relation(fields: [requestId], references: [id], onDelete: Restrict)
+  match       Match             @relation(fields: [matchId, tripId, requestId], references: [id, tripId, requestId], onDelete: Restrict, onUpdate: Restrict, map: "reservations_match_trip_request_fkey")
+  order       Order?            @relation(fields: [orderId], references: [id], onDelete: Restrict)
+
+  @@index([tripId, status, expiresAt], map: "reservations_trip_status_expiry_idx")
+  @@unique([matchId, tripId, requestId])
+  @@map("reservations")
+}
+
+model Order {
+  id                String               @id @db.Uuid
+  requestId         String               @unique @map("request_id") @db.Uuid
+  matchId           String               @unique @map("match_id") @db.Uuid
+  tripId            String               @map("trip_id") @db.Uuid
+  senderId          String               @map("sender_id") @db.Uuid
+  travelerId        String               @map("traveler_id") @db.Uuid
+  physicalStatus    OrderPhysicalStatus  @default(MATCHED) @map("physical_status")
+  financialStatus   OrderFinancialStatus @default(NOT_QUOTED) @map("financial_status")
+  caseStatus        OrderCaseStatus      @default(NONE) @map("case_status")
+  quoteAmountMinor  BigInt?              @map("quote_amount_minor")
+  quoteCurrency     String?              @map("quote_currency") @db.Char(3)
+  agreementSnapshot Json                 @map("agreement_snapshot")
+  version           Int                  @default(1)
+  createdAt         DateTime             @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt         DateTime             @updatedAt @map("updated_at") @db.Timestamptz(6)
+  request           Request              @relation(fields: [requestId], references: [id], onDelete: Restrict)
+  match             Match                @relation(fields: [matchId], references: [id], onDelete: Restrict)
+  trip              Trip                 @relation(fields: [tripId], references: [id], onDelete: Restrict)
+  sender            User                 @relation("OrderSender", fields: [senderId], references: [id], onDelete: Restrict)
+  traveler          User                 @relation("OrderTraveler", fields: [travelerId], references: [id], onDelete: Restrict)
+  reservation       Reservation?
+  events            OrderEvent[]
+
+  @@index([tripId, physicalStatus, createdAt], map: "orders_trip_status_created_idx")
+  @@index([senderId, createdAt], map: "orders_sender_created_idx")
+  @@index([travelerId, createdAt], map: "orders_traveler_created_idx")
+  @@map("orders")
+}
+
+model IdentityVerification {
+  id                String             @id @db.Uuid
+  userId            String             @map("user_id") @db.Uuid
+  provider          String             @db.VarChar(64)
+  providerReference String?            @map("provider_reference") @db.VarChar(255)
+  purpose           String             @db.VarChar(64)
+  status            VerificationStatus @default(NOT_STARTED)
+  policyVersion     String?            @map("policy_version") @db.VarChar(64)
+  verifiedAt        DateTime?          @map("verified_at") @db.Timestamptz(6)
+  expiresAt         DateTime?          @map("expires_at") @db.Timestamptz(6)
+  outcomeMetadata   Json?              @map("outcome_metadata")
+  createdAt         DateTime           @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt         DateTime           @updatedAt @map("updated_at") @db.Timestamptz(6)
+  user              User               @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@index([userId, status, createdAt], map: "identity_verifications_user_status_created_idx")
+  @@map("identity_verifications")
+}
+
+model OrderEvent {
+  id            String   @id @db.Uuid
+  orderId       String   @map("order_id") @db.Uuid
+  eventType     String   @map("event_type") @db.VarChar(100)
+  actorType     String   @map("actor_type") @db.VarChar(32)
+  actorId       String?  @map("actor_id") @db.Uuid
+  correlationId String?  @map("correlation_id") @db.Uuid
+  payload       Json
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  order         Order    @relation(fields: [orderId], references: [id], onDelete: Restrict)
+
+  @@index([orderId, createdAt], map: "order_events_order_created_idx")
+  @@map("order_events")
+}
+
+model OutboxJob {
+  id             String    @id @db.Uuid
+  topic          String    @db.VarChar(100)
+  aggregateType  String    @map("aggregate_type") @db.VarChar(64)
+  aggregateId    String    @map("aggregate_id") @db.Uuid
+  effectKey      String    @unique @map("effect_key") @db.VarChar(200)
+  payload        Json
+  status         JobStatus @default(PENDING)
+  attempts       Int       @default(0)
+  availableAt    DateTime  @default(now()) @map("available_at") @db.Timestamptz(6)
+  leaseExpiresAt DateTime? @map("lease_expires_at") @db.Timestamptz(6)
+  lastErrorCode  String?   @map("last_error_code") @db.VarChar(100)
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  @@index([status, availableAt], map: "outbox_jobs_claim_idx")
+  @@map("outbox_jobs")
+}
+
+model AuditLog {
+  id            String   @id @db.Uuid
+  actorType     String   @map("actor_type") @db.VarChar(32)
+  actorId       String?  @map("actor_id") @db.Uuid
+  action        String   @db.VarChar(100)
+  targetType    String   @map("target_type") @db.VarChar(64)
+  targetId      String   @map("target_id") @db.Uuid
+  reason        String?  @db.VarChar(500)
+  correlationId String?  @map("correlation_id") @db.Uuid
+  metadata      Json?
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@index([targetType, targetId, createdAt], map: "audit_logs_target_created_idx")
+  @@index([createdAt], map: "audit_logs_created_idx")
+  @@map("audit_logs")
+}
+
+enum DraftKind {
+  trip
+  request
+}
+
+model ListingDraft {
+  id          String    @id @db.Uuid
+  ownerId     String    @map("owner_id") @db.Uuid
+  owner       User      @relation(fields: [ownerId], references: [id], onDelete: Restrict)
+  kind        DraftKind
+  origin      String    @db.VarChar(32)
+  destination String    @db.VarChar(32)
+  departure   DateTime? @db.Date
+  arrival     DateTime  @db.Date
+  weightGrams Int       @map("weight_grams")
+  volumeCm3   Int       @map("volume_cm3")
+  item        String?   @db.VarChar(300)
+  area        String?   @db.VarChar(300)
+  lengthMm    Int?      @map("length_mm")
+  widthMm     Int?      @map("width_mm")
+  heightMm    Int?      @map("height_mm")
+  version     Int       @default(1)
+  updatedAt   DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  @@index([ownerId, updatedAt])
+  @@map("listing_drafts")
+}

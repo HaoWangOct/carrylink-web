@@ -2,7 +2,8 @@
 import Link from "next/link";
 import { authCopy } from "@/content/auth-copy";
 import { flowCopy } from "@/content/flow-copy";
-import { useLocalAccounts } from "./auth/demo-mode";
+import { privateCopy } from "@/content/private-copy";
+import { useLocalAccounts, usePrivateAccounts } from "./auth/demo-mode";
 import { usePathname } from "next/navigation";
 
 import { useEffect, useRef, useState } from "react";
@@ -19,9 +20,10 @@ export function Navigation({
   const { lang, setLang, t, ui } = useLanguage();
   const accountCopy = authCopy(lang);
   const localAccounts = useLocalAccounts();
+  const accounts = usePrivateAccounts();
   const home = usePathname() === "/" ? "" : "/";
-  const startHref = localAccounts ? "/signup" : `${home}#travelers-and-senders`;
-  const startLabel = localAccounts ? t.nav.getStarted : flowCopy(lang).tryDemo;
+  const startHref = accounts ? "/account" : localAccounts ? "/signup" : `${home}#travelers-and-senders`;
+  const startLabel = accounts ? privateCopy(lang).title : localAccounts ? t.nav.getStarted : flowCopy(lang).tryDemo;
   const [open, setOpen] = useState(false);
   const [languagesOpen, setLanguagesOpen] = useState(false);
   const languageRef = useRef<HTMLDivElement>(null);
@@ -85,9 +87,9 @@ export function Navigation({
         <Link href="/#safety" className={cls} onClick={() => setOpen(false)}>
           {t.nav.safety}
         </Link>
-        {localAccounts && <Link href="/login" className={cls} onClick={() => setOpen(false)}>{accountCopy.login}</Link>}
+        {(localAccounts || accounts) && <Link href="/login" className={cls} onClick={() => setOpen(false)}>{accountCopy.login}</Link>}
         {mobile && <Link href={startHref} className={cls} onClick={() => setOpen(false)}>{localAccounts ? accountCopy.signupLink : startLabel}</Link>}
-        {mobile && (
+        {mobile && !accounts && (
           <button
             className={cls}
             onClick={() => {
@@ -180,12 +182,12 @@ export function Navigation({
                 </div>
               )}
             </div>
-            <button
+            {!accounts && <button
               onClick={onAccount}
               className="hidden px-3 py-2 text-sm font-medium text-body hover:text-ink xl:block"
             >
               {t.nav.login}
-            </button>
+            </button>}
             <div className="hidden sm:block">
               <Link href={startHref} className="inline-flex min-h-11 items-center rounded-xl bg-orange px-5 py-2.5 text-sm font-semibold text-white hover:bg-orange-hover">
                 {startLabel}

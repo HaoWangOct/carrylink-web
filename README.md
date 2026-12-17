@@ -50,7 +50,13 @@ Open [http://127.0.0.1:3000](http://127.0.0.1:3000). Start with the homepage sea
 | Create an item request | `/requests/new` |
 | Demo order review | `/orders/review` (open from match results) |
 | Demo order details | `/orders/[id]` (open after creation; reset on reload) |
-| Account UI | `/signup`, `/login` (local simulation when enabled, guest shortcuts otherwise) |
+| Account UI | `/signup`, `/login` (simulation by default in development, private login when configured, guest shortcuts in the public build) |
+
+## Optional local development
+
+- [PostgreSQL verification](docs/database/local-development.md) covers disposable fixtures, conditional capacity updates, overlapping writers and consistency checks.
+- [Supabase development accounts](docs/database/private-accounts.md) enable private trip and request drafts at `/account` in loopback development. They use their own PostgreSQL database. The marketplace remains a separate demo.
+- [Development evidence and limitations](docs/progress/2026-12-16-p0-accounts-capacity.md) distinguish local checks from hosted verification.
 
 ## Stack and structure
 
@@ -62,7 +68,9 @@ src/components/   Responsive UI and form components
 src/content/      Translations, cities and sample data
 src/mock/         In-memory marketplace state and matching logic
 src/auth/         Account flow contracts and validation
-src/server/auth/  Local account demo adapter
+src/server/auth/  Separate demo and Supabase providers
+src/server/db/    Local PostgreSQL clients and transaction handling
+src/server/drafts/  Private draft validation and persistence
 scripts/          Validation scripts
 docs/             Architecture, decisions and task records
 ```
@@ -106,6 +114,6 @@ The public demo needs no environment secrets or database connection. Do not set 
 
 Design reference: [CarryLink Figma Make](https://www.figma.com/make/UlMimbPJrGzAYss4ohiJyd/), historical reference node `0:1`. The showcase preserves the existing interface and operating boundaries.
 
-Real authentication, persistent marketplace data, payments, messaging, handover and dispute handling remain future work. Operating a real service requires explicit business, privacy, customs and financial decisions; the prototype does not establish approved policies.
+Public account activation, published inventory, payments, messaging, handover and dispute handling remain future work. Operating a real service requires explicit business, privacy, customs and financial decisions; the prototype does not establish approved policies.
 
 Project history: [frontend interactions](docs/progress/2026-09-10.md) · [account flows](docs/progress/2026-09-11-account-onboarding.md) · [architecture decisions](docs/decisions/README.md). Historical engineering records retain their original languages.

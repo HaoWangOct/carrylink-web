@@ -2,19 +2,41 @@
   "name": "carrylink-web",
   "version": "0.1.0",
   "private": true,
+  "type": "module",
   "scripts": {
     "dev": "next dev --hostname 127.0.0.1",
     "build": "next build",
+    "postinstall": "prisma generate",
     "start": "next start --hostname 127.0.0.1",
     "lint": "eslint . --max-warnings 0",
-    "typecheck": "next typegen \u0026\u0026 tsc --noEmit",
-    "test:browser": "node scripts/check-browser.mjs"
+    "typecheck": "next typegen && tsc --noEmit",
+    "test:account:supabase": "node --import tsx scripts/check-account-supabase.ts",
+    "test:account": "node --import tsx scripts/check-account.ts",
+    "test:browser": "node scripts/check-browser.mjs",
+    "db:generate": "prisma generate",
+    "db:start": "docker compose up -d postgres",
+    "db:stop": "docker compose down",
+    "db:logs": "docker compose logs -f postgres",
+    "db:migrate": "prisma migrate dev",
+    "db:migrate:deploy": "prisma migrate deploy",
+    "db:seed": "prisma db seed",
+    "db:reset": "prisma migrate reset",
+    "db:drafts:deploy": "prisma migrate deploy --config prisma.drafts.config.ts",
+    "db:check:concurrency": "node --conditions react-server --import tsx scripts/check-concurrency.ts",
+    "db:check": "node --conditions react-server --import tsx scripts/check-database.ts",
+    "db:check:corrections": "node --conditions react-server --import tsx scripts/check-database-corrections.ts"
   },
   "engines": {
-    "node": "\u003e=22.13.0"
+    "node": ">=22.13.0"
   },
   "dependencies": {
+    "@prisma/adapter-pg": "7.10.0",
+    "@prisma/client": "7.10.0",
+    "@supabase/ssr": "0.12.7",
+    "@supabase/supabase-js": "2.120.1",
+    "dotenv": "17.2.3",
     "next": "16.3.4",
+    "pg": "8.16.3",
     "react": "19.2.8",
     "react-dom": "19.2.8",
     "server-only": "0.0.1"
@@ -22,12 +44,15 @@
   "devDependencies": {
     "@tailwindcss/postcss": "4.3.3",
     "@types/node": "24.13.3",
+    "@types/pg": "8.15.5",
     "@types/react": "19.2.18",
     "@types/react-dom": "19.2.7",
     "eslint": "9.39.5",
     "eslint-config-next": "16.3.4",
     "playwright-core": "1.63.0",
+    "prisma": "7.10.0",
     "tailwindcss": "4.3.3",
+    "tsx": "4.20.6",
     "typescript": "6.0.3"
   }
 }
