@@ -6,6 +6,8 @@ import { AuthProvider } from '@/components/auth/provider';
 import { AuthFrame } from '@/components/auth/frame';
 export const metadata: Metadata = { title: 'CarryLink — Account', robots: { index: false, follow: false } };
 export default async function AccountLayout({ children }: { children: React.ReactNode }) {
-  if (privateAccounts((await headers()).get('host') ?? '')) return <PrivateAccount />;
+  if (privateAccounts((await headers()).get('host') ?? '')) {
+    return <PrivateAccount sandbox={process.env.CARRYLINK_ORDER_SANDBOX === "enabled"} />;
+  }
   return <AuthProvider><AuthFrame>{children}</AuthFrame></AuthProvider>;
 }

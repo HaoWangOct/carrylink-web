@@ -1,6 +1,6 @@
 import "server-only";
 import { setTimeout as delay } from "node:timers/promises";
-import type { Prisma } from "@/generated/prisma/client";
+import type { Prisma, PrismaClient } from "@/generated/prisma/client";
 import { getDatabase } from "./client";
 
 function retryable(error: unknown): boolean {
@@ -13,7 +13,10 @@ function retryable(error: unknown): boolean {
 export async function inDatabaseTransaction<T>(
   operation: (transaction: Prisma.TransactionClient) => Promise<T>,
 ): Promise<T> {
-  const db = getDatabase();
+  return serializable(getDatabase(), operation);
+}
+
+export async function serializable<T>(db: PrismaClient, operation: (tx: Prisma.TransactionClient) => Promise<T>): Promise<T> {
   for (let attempt = 0; ; attempt++) {
     try {
       return await db.$transaction(operation, {

@@ -1,12 +1,13 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { Workspace } from "@/auth/drafts";
 import { authCopy } from "@/content/auth-copy";
 import { cities } from "@/content/geography";
 import { privateCopy } from "@/content/private-copy";
 import { flowCopy } from "@/content/flow-copy";
+import { OrderSandbox } from "./order-sandbox";
 import { BrandLogo } from "../brand-logo";
 import { useLanguage } from "../language-provider";
 import { DraftEditor, type Editor } from "./draft-editor";
@@ -14,12 +15,12 @@ import { DraftEditor, type Editor } from "./draft-editor";
 const endpoint = "/api/account";
 const primary = "rounded-xl bg-orange px-5 py-3 text-sm font-bold text-white hover:bg-orange-hover";
 
-export function PrivateAccount() {
+export function PrivateAccount({ sandbox = false }: { sandbox?: boolean }) {
   const path = usePathname();
-  return <AccountScreen key={path} signup={path === "/signup"} />;
+  return <AccountScreen key={path} sandbox={sandbox} signup={path === "/signup"} />;
 }
 
-function AccountScreen({ signup }: { signup: boolean }) {
+function AccountScreen({ signup, sandbox }: { signup: boolean; sandbox: boolean }) {
   const { lang, setLang } = useLanguage();
   const a = authCopy(lang), c = flowCopy(lang), p = privateCopy(lang);
   const [workspace, setWorkspace] = useState<Workspace | null>(null);
@@ -33,8 +34,22 @@ function AccountScreen({ signup }: { signup: boolean }) {
   const requestId = useRef(0);
   const [logoutPending, setLogoutPending] = useState(false);
   const [saved, setSaved] = useState(false);
+  const clearSession = useCallback(() => {
+    requestId.current++;
+    setWorkspace(null);
+    setEditor(null);
+    setConfirmation("");
+    setSaved(false);
+    setBusy(false);
+    setError(403);
+    channel.current?.postMessage("clear");
+  }, []);
 
   useEffect(() => {
+    // The payment adapter reads the provider order on the server. Ignore redirect claims.
+    if (sandbox && window.location.pathname === "/account" && window.location.search) {
+      window.history.replaceState(null, "", "/account");
+    }
     const controller = new AbortController();
     async function read() {
       try {
@@ -78,7 +93,7 @@ function AccountScreen({ signup }: { signup: boolean }) {
       channel.current = null;
       window.removeEventListener("pageshow", onShow);
     };
-  }, []);
+  }, [sandbox]);
 
   function edit(value: Editor | null) {
     setError(0);
@@ -205,6 +220,8 @@ function AccountScreen({ signup }: { signup: boolean }) {
           </button>}
           <Link className="text-link block text-center" href={signup ? "/login" : "/signup"}>{signup ? a.login : a.signupLink}</Link>
         </form>}
+        {workspace && sandbox && !editor &&
+          <OrderSandbox key={workspace.account} workspace={workspace} clearSession={clearSession} />}
       </div>
     </main>
   </>;
