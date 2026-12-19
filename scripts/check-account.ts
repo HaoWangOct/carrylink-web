@@ -88,7 +88,7 @@ const base = "http://127.0.0.1:" + port;
 const endpoint = base + "/api/account";
 const app = spawn(process.execPath, ["node_modules/next/dist/bin/next", "dev", "--hostname", "127.0.0.1", "--port", String(port)], {
   stdio: "ignore",
-  env: { ...process.env, CARRYLINK_AUTH_MODE: "supabase", SUPABASE_URL: provider,
+  env: { ...process.env, CARRYLINK_AUTH_MODE: "supabase", CARRYLINK_ORDER_SANDBOX: "disabled", SUPABASE_URL: provider,
     SUPABASE_PUBLISHABLE_KEY: key, NODE_ENV: "development", NEXT_TELEMETRY_DISABLED: "1" },
 });
 

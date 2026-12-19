@@ -56,6 +56,7 @@ Open [http://127.0.0.1:3000](http://127.0.0.1:3000). Start with the homepage sea
 
 - [PostgreSQL verification](docs/database/local-development.md) covers disposable fixtures, conditional capacity updates, overlapping writers and consistency checks.
 - [Supabase development accounts](docs/database/private-accounts.md) enable private trip and request drafts at `/account` in loopback development. They use their own PostgreSQL database. The marketplace remains a separate demo.
+- [Order sandbox](docs/database/order-sandbox.md) connects explicitly shared test trips to database matching, two-party confirmation, payment exercises, handover codes, messages and disputes. See [P1 verification](docs/progress/2026-12-17-p1-order-sandbox.md).
 - [Development evidence and limitations](docs/progress/2026-12-16-p0-accounts-capacity.md) distinguish local checks from hosted verification.
 
 ## Stack and structure

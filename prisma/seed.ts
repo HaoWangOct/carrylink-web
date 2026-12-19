@@ -51,6 +51,7 @@ async function main() {
     await transaction.auditLog.deleteMany();
     await transaction.outboxJob.deleteMany();
     await transaction.orderEvent.deleteMany();
+    await transaction.sandboxPayment.deleteMany();
     await transaction.reservation.deleteMany();
     await transaction.order.deleteMany();
     await transaction.match.deleteMany();

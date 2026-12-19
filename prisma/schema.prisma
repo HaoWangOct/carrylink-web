@@ -291,6 +291,7 @@ model Request {
 
 model Match {
   id                  String       @id @db.Uuid
+  sandboxRef          String?      @unique @map("sandbox_ref") @db.Uuid
   requestId           String       @map("request_id") @db.Uuid
   tripId              String       @map("trip_id") @db.Uuid
   proposerId          String       @map("proposer_id") @db.Uuid
@@ -364,6 +365,7 @@ model Order {
   traveler          User                 @relation("OrderTraveler", fields: [travelerId], references: [id], onDelete: Restrict)
   reservation       Reservation?
   events            OrderEvent[]
+  sandboxPayments   SandboxPayment[]
 
   @@index([tripId, physicalStatus, createdAt], map: "orders_trip_status_created_idx")
   @@index([senderId, createdAt], map: "orders_sender_created_idx")
@@ -402,7 +404,24 @@ model OrderEvent {
   order         Order    @relation(fields: [orderId], references: [id], onDelete: Restrict)
 
   @@index([orderId, createdAt], map: "order_events_order_created_idx")
+  @@unique([orderId, correlationId])
   @@map("order_events")
+}
+
+model SandboxPayment {
+  id         String               @id @db.Uuid
+  orderId    String               @map("order_id") @db.Uuid
+  provider   String               @db.VarChar(12)
+  status     OrderFinancialStatus @default(PAYMENT_PENDING)
+  amount     String?              @db.VarChar(32)
+  currency   String?              @db.Char(3)
+  externalId String?              @unique @map("external_id") @db.VarChar(64)
+  captureId  String?              @unique @map("capture_id") @db.VarChar(64)
+  createdAt  DateTime             @default(now()) @map("created_at") @db.Timestamptz(6)
+  order      Order                @relation(fields: [orderId], references: [id], onDelete: Restrict)
+
+  @@index([orderId, createdAt])
+  @@map("sandbox_payments")
 }
 
 model OutboxJob {

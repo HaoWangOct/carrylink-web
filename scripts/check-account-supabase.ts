@@ -9,9 +9,11 @@ import { chromium, type APIRequestContext, type Browser } from "playwright-core"
 import type { Workspace } from "../src/auth/drafts";
 import { freePort, host, localEnv, ready, secret, stop, withLocalDatabases } from "./supabase-test/local";
 import { withAuth } from "./supabase-test/provider";
+import { checkOrders } from "./supabase-test/orders";
 
 const binary = process.env.CARRYLINK_AUTH_BIN;
 const linkMode = process.argv.includes("--link-only");
+const orderMode = process.argv.includes("--orders-only");
 if (!binary || !isAbsolute(binary)) throw new Error("Provide the absolute path to the official Supabase Auth executable in CARRYLINK_AUTH_BIN.");
 accessSync(binary, constants.X_OK);
 const executablePath = process.env.CHROME_PATH || ["/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
@@ -32,7 +34,7 @@ process.once("SIGINT", cancel);
 process.once("SIGTERM", cancel);
 
 const identity = () => ({ email: randomUUID() + "@example.test", password: secret() });
-const alice = identity(), bob = identity();
+const alice = identity(), bob = identity(), third = identity();
 const port = await freePort();
 const site = "http://" + host + ":" + port;
 const endpoint = site + "/api/account";
@@ -47,7 +49,8 @@ async function post(context: APIRequestContext, action: string, values: object =
 
 await withLocalDatabases(async ({ cwd, authUrl, draftsUrl, authDb }) => {
   interruption.signal.throwIfAborted();
-  await withAuth({ binary, cwd, database: authUrl, site, linkMode, addresses: [alice.email, bob.email] }, async provider => {
+  await withAuth({ binary, cwd, database: authUrl, site, linkMode,
+    addresses: [alice.email, bob.email, ...(orderMode ? [third.email] : [])] }, async provider => {
     let next: ChildProcess | undefined;
     let browser: Browser | undefined;
     const start = async () => {
@@ -55,6 +58,7 @@ await withLocalDatabases(async ({ cwd, authUrl, draftsUrl, authDb }) => {
       next = spawn(process.execPath, ["node_modules/next/dist/bin/next", "dev", "--hostname", host, "--port", String(port)], {
         stdio: "ignore",
         env: { ...localEnv, NEXT_TRACE_SPAN_THRESHOLD_MS: "2147483647",
+          CARRYLINK_ORDER_SANDBOX: orderMode ? "enabled" : "disabled", CARRYLINK_SANDBOX_PAYMENTS: "local",
           CARRYLINK_AUTH_MODE: "supabase", SUPABASE_URL: provider.origin,
           SUPABASE_PUBLISHABLE_KEY: provider.key, CARRYLINK_DRAFT_DATABASE_URL: draftsUrl },
       });
@@ -71,6 +75,17 @@ await withLocalDatabases(async ({ cwd, authUrl, draftsUrl, authDb }) => {
       });
       interruption.signal.throwIfAborted();
       const a = await browser.newContext(), b = await browser.newContext();
+      if (orderMode) {
+        const users = [];
+        for (const [context, person] of [[a, alice], [b, bob], [await browser.newContext(), third]] as const) {
+          await post(context.request, "signup", person, 202);
+          const { account } = await post(context.request, "confirm",
+            { email: person.email, code: await provider.code(person.email) });
+          users.push({ context, account });
+        }
+        await checkOrders(site, draftsUrl, users, post);
+        return;
+      }
       const page = await a.newPage();
       page.setDefaultTimeout(15000);
       if (linkMode) {

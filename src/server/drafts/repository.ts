@@ -85,10 +85,14 @@ function serialize(row: ListingDraft): Draft {
 
 // The issuer comes from server configuration and the subject from auth.getUser().
 // The account tag only detects a changed browser session. It never grants access.
+export function accountTag(authIssuer: string, authSubject: string) {
+  return createHash("sha256").update(authIssuer + "/" + authSubject).digest("hex");
+}
+
 export async function workspace(authIssuer: string, authSubject: string,
   save?: { account: unknown; draft: unknown }): Promise<Workspace> {
   if (!uuid.test(authSubject)) throw new AccountError(401);
-  const account = createHash("sha256").update(authIssuer + "/" + authSubject).digest("hex");
+  const account = accountTag(authIssuer, authSubject);
   if (save && save.account !== account) throw new AccountError(403);
   const update = save && parse(save.draft);
   const db = getDraftDatabase();

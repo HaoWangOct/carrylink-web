@@ -3,9 +3,9 @@ import type { Language } from "./geography";
 const copy = {
   title: ["My drafts", "我的草稿", "Meine Entwürfe"],
   note: [
-    "Development account · Use fictional data only. Drafts are private and stay out of marketplace searches.",
-    "开发账户 · 请仅使用虚构数据。草稿仅自己可见，不参与市场搜索。",
-    "Entwicklungskonto · Nur Testdaten verwenden. Entwürfe sind privat und erscheinen nicht in der Suche.",
+    "Development account · Use fictional data only. Drafts are private by default. Only trips you add to the sandbox appear in its search.",
+    "开发账户 · 请仅使用虚构数据。草稿默认私有，只有主动加入沙箱的行程才可被其他测试者搜到。",
+    "Entwicklungskonto · Nur Testdaten verwenden. Entwürfe sind zunächst privat. Nur aktiv freigegebene Reisen erscheinen in der Sandbox-Suche.",
   ],
   logout: ["Log out", "退出登录", "Abmelden"],
   logoutRetry: [

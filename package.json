@@ -11,6 +11,8 @@
     "lint": "eslint . --max-warnings 0",
     "typecheck": "next typegen && tsc --noEmit",
     "test:account:supabase": "node --import tsx scripts/check-account-supabase.ts",
+    "test:orders": "node --import tsx scripts/check-account-supabase.ts --orders-only",
+    "test:paypal": "node --conditions react-server --import tsx scripts/check-sandbox-paypal.ts",
     "test:account": "node --import tsx scripts/check-account.ts",
     "test:browser": "node scripts/check-browser.mjs",
     "db:generate": "prisma generate",
